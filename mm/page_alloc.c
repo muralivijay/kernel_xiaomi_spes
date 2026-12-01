@@ -5233,11 +5233,14 @@ long si_mem_available(void)
 	unsigned long wmark_low = 0;
 	unsigned long pages[NR_LRU_LISTS];
 	unsigned long reclaimable;
+        unsigned long file_pages;
 	struct zone *zone;
 	int lru;
 
-	for (lru = LRU_BASE; lru < NR_LRU_LISTS; lru++)
-		pages[lru] = global_node_page_state(NR_LRU_BASE + lru);
+        for (lru = LRU_BASE; lru < NR_LRU_LISTS; lru++) {
+             long nr = global_node_page_state(NR_LRU_BASE + lru);
+             pages[lru] = nr > 0 ? nr : 0;
+        }
 
 	for_each_zone(zone)
 		wmark_low += low_wmark_pages(zone);
@@ -5254,6 +5257,11 @@ long si_mem_available(void)
 	 * low watermark worth of cache, needs to stay.
 	 */
 	pagecache = pages[LRU_ACTIVE_FILE] + pages[LRU_INACTIVE_FILE];
+        file_pages = global_node_page_state(NR_FILE_PAGES) -
+                     global_node_page_state(NR_SHMEM) -
+                     total_swapcache_pages();
+        if (pagecache > file_pages)
+            pagecache = file_pages;
 	pagecache -= min(pagecache / 2, wmark_low);
 	available += pagecache;
 
