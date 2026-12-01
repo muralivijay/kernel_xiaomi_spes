@@ -3890,11 +3890,12 @@ restart:
 	prev = lru_gen_from_seq(lrugen->max_seq - 1);
 	next = lru_gen_from_seq(lrugen->max_seq + 1);
 
-	for (type = 0; type < ANON_AND_FILE; type++) {
+        for (type = 0; type < ANON_AND_FILE; type++) {
 		for (zone = 0; zone < MAX_NR_ZONES; zone++) {
 			enum lru_list lru = type * LRU_INACTIVE_FILE;
-			long delta = lrugen->nr_pages[prev][type][zone] -
-				     lrugen->nr_pages[next][type][zone];
+			long prev_pages = max(READ_ONCE(lrugen->nr_pages[prev][type][zone]), 0L);
+			long next_pages = max(READ_ONCE(lrugen->nr_pages[next][type][zone]), 0L);
+			long delta = prev_pages - next_pages;
 
 			if (!delta)
 				continue;
@@ -4018,7 +4019,6 @@ static bool lruvec_is_reclaimable(struct lruvec *lruvec, struct scan_control *sc
 
 /* to protect the working set of the last N jiffies */
 static unsigned long lru_gen_min_ttl __read_mostly = 5 * HZ; // 5000ms
-static int lru_gen_min_ttl_unsatisfied;
 
 static void lru_gen_age_node(struct pglist_data *pgdat, struct scan_control *sc)
 {
