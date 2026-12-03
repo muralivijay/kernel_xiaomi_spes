@@ -50,8 +50,10 @@ static int meminfo_proc_show(struct seq_file *m, void *v)
 	if (cached < 0)
 		cached = 0;
 
-	for (lru = LRU_BASE; lru < NR_LRU_LISTS; lru++)
-		pages[lru] = global_node_page_state(NR_LRU_BASE + lru);
+        for (lru = LRU_BASE; lru < NR_LRU_LISTS; lru++) {
+             long nr = global_node_page_state(NR_LRU_BASE + lru);
+             pages[lru] = nr > 0 ? nr : 0;
+        }
 
 	available = si_mem_available();
 	sreclaimable = global_node_page_state(NR_SLAB_RECLAIMABLE);
