@@ -39,6 +39,7 @@ static int meminfo_proc_show(struct seq_file *m, void *v)
 	long available;
 	unsigned long pages[NR_LRU_LISTS];
 	unsigned long sreclaimable, sunreclaim;
+	unsigned long anon_pages;
 	int lru;
 
 	si_meminfo(&i);
@@ -54,6 +55,18 @@ static int meminfo_proc_show(struct seq_file *m, void *v)
              long nr = global_node_page_state(NR_LRU_BASE + lru);
              pages[lru] = nr > 0 ? nr : 0;
         }
+
+	/* Bound MGLRU-drifted LRU counters to real pagecache and anon pages */
+	if (pages[LRU_ACTIVE_FILE] + pages[LRU_INACTIVE_FILE] > cached) {
+		pages[LRU_ACTIVE_FILE] = cached / 2;
+		pages[LRU_INACTIVE_FILE] = cached - pages[LRU_ACTIVE_FILE];
+	}
+
+	anon_pages = global_node_page_state(NR_ANON_MAPPED);
+	if (pages[LRU_ACTIVE_ANON] + pages[LRU_INACTIVE_ANON] > anon_pages) {
+		pages[LRU_ACTIVE_ANON] = anon_pages / 2;
+		pages[LRU_INACTIVE_ANON] = anon_pages - pages[LRU_ACTIVE_ANON];
+	}
 
 	available = si_mem_available();
 	sreclaimable = global_node_page_state(NR_SLAB_RECLAIMABLE);
