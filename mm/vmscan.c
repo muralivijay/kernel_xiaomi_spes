@@ -5186,7 +5186,8 @@ static ssize_t min_ttl_ms_store(struct kobject *kobj, struct kobj_attribute *att
 	if (kstrtouint(buf, 0, &msecs))
 		return -EINVAL;
 
-	WRITE_ONCE(lru_gen_min_ttl, msecs_to_jiffies(msecs));
+       /* Force 0 to prevent kswapd from invoking OOM while swap is free */
+	WRITE_ONCE(lru_gen_min_ttl, 0);
 
 	return len;
 }
